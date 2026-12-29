@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>VIRA! — jogo de cartas online</title>
+<meta name="theme-color" content="#0f1626">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="/manifest.json">
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/style.css?v=7">
+</head>
+<body>
+<div id="app">
+
+  <!-- Tela inicial -->
+  <div class="floaters" id="floaters" aria-hidden="true"></div>
+
+  <section id="home" class="screen">
+    <div class="home-card">
+      <h1 class="logo">VIRA<span>!</span></h1>
+      <p class="tag">Combine cores e números, use as cartas de ação e grite <b>VIRA!</b> quando restar uma carta.</p>
+      <label class="field">Seu nome
+        <input id="name" maxlength="16" placeholder="Como te chamam?" autocomplete="nickname">
+      </label>
+      <div class="mode-switch" id="homeMode" role="radiogroup" aria-label="Modo de jogo">
+        <button data-mode="solo" role="radio">🎯 Cada um por si</button>
+        <button data-mode="teams" role="radio">👥 Em duplas</button>
+      </div>
+      <div class="row">
+        <button id="btnSolo" class="btn primary">Jogar contra robôs</button>
+        <select id="botCount" aria-label="Número de robôs">
+          <option value="1">1 robô</option><option value="2">2 robôs</option>
+          <option value="3" selected>3 robôs</option><option value="4">4 robôs</option><option value="5">5 robôs</option>
+        </select>
+      </div>
+      <div class="divider"><span>ou com amigos</span></div>
+      <button id="btnCreate" class="btn">Criar sala online</button>
+      <div class="row">
+        <input id="joinCode" maxlength="5" placeholder="CÓDIGO" autocomplete="off">
+        <button id="btnJoin" class="btn">Entrar</button>
+      </div>
+      <details class="rules">
+        <summary>Como jogar</summary>
+        <ul>
+          <li>Jogue uma carta da <b>mesma cor</b> ou do <b>mesmo símbolo</b> da carta na mesa.</li>
+          <li>Sem jogada? Clique no monte para <b>comprar</b>. Se a carta servir, pode jogá-la; se não, passe.</li>
+          <li><b>Pula</b> ⊘: o próximo perde a vez. <b>Inverte</b> ⇄: muda o sentido. <b>+2</b>: o próximo compra 2 e perde a vez.</li>
+          <li><b>Curinga</b>: escolha a cor. <b>Curinga +4</b>: escolha a cor e o próximo compra 4.</li>
+          <li>Antes de jogar sua penúltima carta, aperte <b>VIRA!</b>. Esqueceu? Compra 2.</li>
+          <li>Quem zerar a mão vence e soma os pontos das mãos adversárias.</li>
+          <li><b>Duplas</b>: com 4 ou 6 jogadores, parceiros sentam frente a frente, veem a mão um do outro e vencem juntos.</li>
+          <li>Na sala dá para ligar <b>regras da casa</b>: jogar várias cartas iguais, acumular e rebater +2/+4, 7 troca e 0 gira, cortar a vez e mais.</li>
+        </ul>
+      </details>
+    </div>
+  </section>
+
+  <!-- Sala de espera -->
+  <section id="lobby" class="screen hidden">
+    <div class="home-card">
+      <h2>Sala <span id="lobbyCode" class="code"></span></h2>
+      <p class="muted">Envie o link para seus amigos entrarem:</p>
+      <div class="row">
+        <input id="shareLink" readonly>
+        <button id="btnCopy" class="btn">Copiar</button>
+      </div>
+      <div class="mode-switch" id="lobbyMode" role="radiogroup" aria-label="Modo de jogo">
+        <button data-mode="solo" role="radio">🎯 Cada um por si</button>
+        <button data-mode="teams" role="radio">👥 Em duplas</button>
+      </div>
+      <ul id="lobbyPlayers" class="plist"></ul>
+      <p id="teamHint" class="team-hint hidden"></p>
+      <div class="rules-box">
+        <h3>Regras da casa <span id="rulesHint" class="muted small"></span></h3>
+        <div id="rulesForm" class="rules-grid"></div>
+      </div>
+      <div id="hostControls" class="row">
+        <button id="btnAddBot" class="btn">+ Robô</button>
+        <button id="btnStart" class="btn primary">Começar partida</button>
+      </div>
+      <p id="waitHost" class="muted hidden">Aguardando o anfitrião começar…</p>
+      <button id="btnLeave" class="btn ghost">Sair da sala</button>
+    </div>
+  </section>
+
+  <!-- Mesa -->
+  <section id="table" class="screen hidden">
+    <header class="topbar">
+      <span class="brand">VIRA<span>!</span></span>
+      <span class="room">Sala <b id="tableCode"></b></span>
+      <button id="btnSound" class="btn small ghost icon" aria-label="Som">🔊</button>
+      <button id="btnLog" class="btn small ghost" aria-label="Regras e histórico">📜<span class="lbl"> Regras e histórico</span></button>
+      <button id="btnExit" class="btn small ghost" aria-label="Sair">🚪<span class="lbl"> Sair</span></button>
+    </header>
+
+    <div id="opponents" class="opponents"></div>
+    <div id="seatTop" class="seat-top"></div>
+
+    <div class="mid">
+    <div id="seatLeft" class="seat-side left"></div>
+    <div class="center">
+      <div class="felt" aria-hidden="true"></div>
+      <div id="dirRing" class="dir-ring" aria-hidden="true">
+        <svg viewBox="0 0 100 100">
+          <circle cx="50" cy="50" r="46"/>
+          <path class="arrow" d="M47 0.5 L56 4 L47 7.5 Z"/>
+          <path class="arrow" d="M53 99.5 L44 96 L53 92.5 Z"/>
+        </svg>
+      </div>
+      <button id="deck" class="card back" aria-label="Comprar carta">
+        <span class="back-logo">VIRA!</span>
+        <span id="deckCount" class="deck-count"></span>
+      </button>
+      <div id="pile" class="pile"><div class="pile-glow"></div></div>
+      <div id="colorDot" class="color-dot" title="Cor atual"></div>
+    </div>
+    <div id="seatRight" class="seat-side right"></div>
+    </div>
+
+    <div id="status" class="status"></div>
+    <div id="timer" class="timer"><i></i></div>
+
+    <div class="actions">
+      <div id="meChip" class="me-chip"></div>
+      <button id="btnVira" class="btn vira">VIRA!</button>
+      <button id="btnPass" class="btn hidden">Passar</button>
+      <button id="btnPlaySel" class="btn primary hidden">Jogar</button>
+      <button id="btnCancelSel" class="btn ghost hidden">Cancelar</button>
+    </div>
+
+    <div id="hand" class="hand"></div>
+  </section>
+
+  <!-- Escolha de cor -->
+  <div id="colorPicker" class="modal hidden">
+    <div class="modal-box">
+      <h3>Escolha a cor</h3>
+      <div class="colors">
+        <button data-color="r" class="cswatch c-r">Vermelho</button>
+        <button data-color="b" class="cswatch c-b">Azul</button>
+        <button data-color="g" class="cswatch c-g">Verde</button>
+        <button data-color="y" class="cswatch c-y">Amarelo</button>
+      </div>
+      <button id="cancelColor" class="btn ghost">Cancelar</button>
+    </div>
+  </div>
+
+  <!-- Alvo do 7 -->
+  <div id="targetPicker" class="modal hidden">
+    <div class="modal-box">
+      <h3>Trocar de mão com quem?</h3>
+      <div id="targetList" class="plist"></div>
+      <button id="cancelTarget" class="btn ghost">Cancelar</button>
+    </div>
+  </div>
+
+  <!-- Fim de rodada -->
+  <div id="endModal" class="modal hidden">
+    <div class="modal-box wide">
+      <div class="trophy">🏆</div>
+      <h3 id="endTitle"></h3>
+      <table class="scores"><thead><tr><th>Jogador</th><th>Cartas na mão</th><th>Vitórias</th><th>Pontos</th></tr></thead><tbody id="scoreBody"></tbody></table>
+      <div id="endHost" class="row">
+        <button id="btnAgain" class="btn primary">Nova rodada</button>
+        <button id="btnToLobby" class="btn">Voltar à sala</button>
+      </div>
+      <p id="endWait" class="muted hidden">Aguardando o anfitrião…</p>
+    </div>
+  </div>
+
+  <!-- Histórico -->
+  <div id="logModal" class="modal hidden">
+    <div class="modal-box">
+      <h3>Regras ativas</h3>
+      <ul id="activeRules" class="active-rules"></ul>
+      <h3>Histórico</h3>
+      <ol id="logList" class="log"></ol>
+      <button id="closeLog" class="btn">Fechar</button>
+    </div>
+  </div>
+
+  <div id="toast" class="toast"></div>
+  <div id="shout" class="shout"></div>
+</div>
+<script src="/fx.js?v=3"></script>
+<script src="/app.js?v=7"></script>
+</body>
+</html>

@@ -1,0 +1,14 @@
+{
+  "name": "vira-cartas",
+  "version": "1.0.0",
+  "private": true,
+  "description": "VIRA! — jogo de cartas online para navegador",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "test": "node --test test/simulacao.test.js",
+    "test:e2e": "node test/e2e.js",
+    "test:concorrencia": "node test/concorrencia.js"
+  },
+  "engines": { "node": ">=18" }
+}
